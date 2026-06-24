@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>ربط واتساب</title>
+    <style>
+        body { font-family: Arial; display: flex; justify-content: center;
+               align-items: center; height: 100vh; background: #f0f2f5; margin: 0; }
+        .card { background: white; padding: 40px; border-radius: 12px;
+                text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 320px; }
+        button { background: #25D366; color: white; border: none;
+                 padding: 14px 30px; border-radius: 8px; font-size: 16px;
+                 cursor: pointer; margin-top: 20px; width: 100%; }
+        button:hover { background: #128C7E; }
+        #status { margin-top: 20px; color: #333; font-size: 14px; 
+                  word-break: break-all; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>🔗 ربط واتساب بالـ API</h2>
+    <p>اضغط الزرار وأكمل الخطوات في النافذة اللي هتظهر</p>
+    <button onclick="startFlow()">ربط واتساب</button>
+    <div id="status"></div>
+</div>
+
+<script>
+const APP_ID = '913169745126939';
+const CONFIG_ID = '1319402219852333';
+
+(function(d, s, id) {
+    var js, fjs = d.getElementsByTagName(s)[0];
+    if (d.getElementById(id)) return;
+    js = d.createElement(s); js.id = id;
+    js.src = "https://connect.facebook.net/en_US/sdk.js";
+    fjs.parentNode.insertBefore(js, fjs);
+}(document, 'script', 'facebook-jssdk'));
+
+window.fbAsyncInit = function() {
+    FB.init({ appId: APP_ID, version: 'v20.0', xfbml: true });
+};
+
+function startFlow() {
+    document.getElementById('status').innerText = '⏳ جاري فتح نافذة فيسبوك...';
+    FB.login(function(response) {
+        if (response.authResponse) {
+            const code = response.authResponse.code;
+            document.getElementById('status').innerHTML = 
+                '✅ تم! احتفظ بالكود ده:<br><strong>' + code + '</strong>';
+            console.log('Code:', code);
+        } else {
+            document.getElementById('status').innerText = '❌ تم الإلغاء أو حدث خطأ';
+        }
+    }, {
+        config_id: CONFIG_ID,
+        response_type: 'code',
+        override_default_response_type: true,
+        extras: {
+            setup: {},
+            featureType: 'whatsapp_business_app_onboarding',
+            sessionInfoVersion: '3'
+        }
+    });
+}
+
+window.addEventListener('message', function(event) {
+    if (event.origin !== "https://www.facebook.com") return;
+    try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'WA_EMBEDDED_SIGNUP') {
+            if (data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
+                document.getElementById('status').innerHTML = 
+                    '🎉 تم الربط بنجاح!<br>WABA ID: <strong>' + data.data.waba_id + '</strong><br>Phone ID: <strong>' + data.data.phone_number_id + '</strong>';
+                console.log(data.data);
+            }
+        }
+    } catch(e) {}
+});
+</script>
+</body>
+</html>
